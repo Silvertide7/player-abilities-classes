@@ -49,6 +49,7 @@ public final class PickpocketAbility extends ActiveAbility {
             TagKey.create(Registries.ENTITY_TYPE, PAClasses.id("pickpocket_immune"));
     private static final String PICKPOCKETED_TAG = PAClasses.id("pickpocketed").toString();
     private static final int COOLDOWN_TICKS = 600;
+    private static final double ANYWHERE_PAST_THE_SHOULDERS_DOT_THRESHOLD = 0.0;
     private static final int CONCEALMENT_WHERE_SUCCESS_CHANCE_STARTS_RISING = 50;
     private static final int CONCEALMENT_WHERE_SUCCESS_CHANCE_PEAKS = 100;
     private static final float EXTRA_HAUL_CHANCE_WITHOUT_LUCK = 0.25f;
@@ -71,7 +72,7 @@ public final class PickpocketAbility extends ActiveAbility {
 
     @Override
     public int getUseTicks(int level) {
-        return byLevel(level, 40, 30);
+        return byLevel(level, 40, 20);
     }
 
     @Override
@@ -167,7 +168,7 @@ public final class PickpocketAbility extends ActiveAbility {
                 || isPickpocketed(target)) {
             return "message.pa_classes.pickpocket_nothing_to_take";
         }
-        if (target.getTarget() == player || !StealthEventHandlers.isBehind(target, player)) {
+        if (target.getTarget() == player || !StealthEventHandlers.isBehind(target, player, ANYWHERE_PAST_THE_SHOULDERS_DOT_THRESHOLD)) {
             return "message.pa_classes.pickpocket_not_behind";
         }
         return null;

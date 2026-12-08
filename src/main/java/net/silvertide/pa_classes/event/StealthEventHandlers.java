@@ -381,8 +381,12 @@ public final class StealthEventHandlers {
     }
 
     public static boolean isBehind(LivingEntity target, ServerPlayer attacker) {
+        return isBehind(target, attacker, BACKSTAB_BEHIND_DOT_THRESHOLD);
+    }
+
+    public static boolean isBehind(LivingEntity target, ServerPlayer attacker, double behindDotThreshold) {
         Vec3 targetLook = target.getViewVector(1.0f).multiply(1.0, 0.0, 1.0).normalize();
         Vec3 targetToAttacker = attacker.position().subtract(target.position()).multiply(1.0, 0.0, 1.0).normalize();
-        return targetLook.dot(targetToAttacker) < BACKSTAB_BEHIND_DOT_THRESHOLD;
+        return targetLook.dot(targetToAttacker) < behindDotThreshold;
     }
 }

@@ -35,7 +35,7 @@ public final class PickpocketGameTests {
     private static final String EMPTY_TEMPLATE = "empty";
     private static final int LEVEL = 2;
     private static final int FULL_CONCEALMENT = 100;
-    private static final int LEVEL_TWO_CAST_TICKS = 30;
+    private static final int LEVEL_TWO_CAST_TICKS = 20;
     private static final int LEVEL_ONE_CAST_TICKS = 40;
     private static final int LIFT_ATTEMPTS = 20;
     private static final int FEWEST_IRON_A_GOLEM_DROPS = 3;
@@ -44,6 +44,7 @@ public final class PickpocketGameTests {
     private static final Vec3 MARK_POS = new Vec3(2.5, 1.0, 2.5);
     private static final Vec3 BEHIND_MARK = new Vec3(2.5, 1.0, 1.0);
     private static final Vec3 IN_FRONT_OF_MARK = new Vec3(2.5, 1.0, 4.0);
+    private static final Vec3 JUST_BEHIND_THE_MARKS_SHOULDER = new Vec3(4.3, 1.0, 2.0);
     private static final float CHANCE_TOLERANCE = 1.0e-6f;
 
     private PickpocketGameTests() {
@@ -130,6 +131,18 @@ public final class PickpocketGameTests {
         ServerPlayer player = thiefAt(helper, IN_FRONT_OF_MARK, FACING_NORTH_DEGREES);
         helper.assertFalse(ClassAbilities.PICKPOCKET.get().canUse(player, LEVEL), "pickpocket from the front was allowed");
         assertRefusedWith(helper, player, "message.pa_classes.pickpocket_not_behind");
+        logOut(helper, player);
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_TEMPLATE)
+    public static void justBehindTheShoulderCountsAsBehind(GameTestHelper helper) {
+        Zombie zombie = zombieFacingSouth(helper);
+        ServerPlayer player = thiefAt(helper, JUST_BEHIND_THE_MARKS_SHOULDER, FACING_SOUTH_DEGREES);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, zombie.getBoundingBox().getCenter());
+        ClassAbilities.PICKPOCKET.get().canUse(player, LEVEL);
+        helper.assertFalse("message.pa_classes.pickpocket_not_behind".equals(AbilityAPI.getUseData(player)),
+                "just behind the shoulder did not count as behind");
         logOut(helper, player);
         helper.succeed();
     }

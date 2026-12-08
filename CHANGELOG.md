@@ -5,3 +5,6 @@
   - Levels 1 and 2 work as before: while hidden in the dark (light 8 or lower) you get a night-vision glow with a blue fog at 24/18/12 blocks at light 6–8/3–5/0–2, doubled at level 2 and pulled back to twice those distances at a full concealment bar.
   - Level 3 is new: the glow has no fog or tint and works in the dark whether or not you are stealthed.
   - It is no longer a mob effect, so it has no icon in the effect list and cannot be removed by milk or effect-clearing commands. Like any passive it can be toggled off.
+- Pickpocket is easier to line up and faster at level 2.
+  - It now works from anywhere behind the creature's shoulders (the full rear half) instead of a 126-degree arc behind it. Stealth backstabs still need the narrower arc.
+  - Level 2 takes 1 second to lift, down from 1.5. Level 1 still takes 2 seconds.
