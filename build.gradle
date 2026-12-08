@@ -1,0 +1,126 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.149'
+    id 'me.modmuss50.mod-publish-plugin' version '0.8.3'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        configureEach {
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
+    localRuntime "curse.maven:player-abilities-1600309:${player_abilities_version}"
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+publishMods {
+    file = jar.archiveFile
+    modLoaders.add('neoforge')
+    changelog = providers.fileContents(layout.projectDirectory.file('CHANGELOG.md')).asText
+    version = "${minecraft_version}-${mod_version}"
+    type = STABLE
+    displayName = "${curseforge_slug}-${minecraft_version}-${mod_version}"
+    dryRun = providers.environmentVariable('PUBLISH_DRY_RUN').map { it == 'true' }.orElse(false)
+
+    curseforge {
+        projectId = curseforge_project
+        projectSlug = curseforge_slug
+        accessToken = providers.environmentVariable('CF_TOKEN')
+
+        minecraftVersions.add(minecraft_version)
+        javaVersions.add(JavaVersion.VERSION_21)
+
+        clientRequired = true
+        serverRequired = true
+    }
+
+    discord {
+        webhookUrl = providers.environmentVariable('DISCORD_WEBHOOK_URL')
+        dryRunWebhookUrl = providers.environmentVariable('DISCORD_WEBHOOK_TEST_URL')
+        username = mod_name
+        style {
+            look = 'MODERN'
+            color = 'curseforge'
+            link = 'EMBED'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
