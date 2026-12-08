@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="pa_classes_test"
+version="1.0.0"
+displayName="Player Abilities: Classes Game Tests"
+
+[[dependencies.pa_classes_test]]
+    modId="pa_classes"
+    type="required"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"

@@ -26,6 +26,7 @@ repositories {
 
 neoForge {
     version = neo_version
+    addModdingDependenciesTo(sourceSets.test)
 
     parchment {
         mappingsVersion = parchment_mappings_version
@@ -42,6 +43,12 @@ neoForge {
             programArgument '--nogui'
         }
 
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.test
+            systemProperty 'neoforge.enabledGameTestNamespaces', "${mod_id}_test"
+        }
+
         configureEach {
             logLevel = org.slf4j.event.Level.DEBUG
         }
@@ -51,16 +58,29 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        "${mod_id}_test" {
+            sourceSet(sourceSets.test)
+        }
+    }
+
+    runs.matching { it.name != 'gameTestServer' }.configureEach {
+        loadedMods = [mods."${mod_id}"]
     }
 }
 
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+    testCompileOnly.extendsFrom compileOnly
+}
+
+tasks.named('test') {
+    failOnNoDiscoveredTests = false
 }
 
 dependencies {
     compileOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
     localRuntime "curse.maven:player-abilities-1600309:${player_abilities_version}"
+    testRuntimeOnly "curse.maven:player-abilities-1600309:${player_abilities_version}"
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {

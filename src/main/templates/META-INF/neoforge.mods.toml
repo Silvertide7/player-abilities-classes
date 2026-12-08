@@ -11,6 +11,9 @@ description='''
 Class abilities built on the Player Abilities framework.
 '''
 
+[[mixins]]
+config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
@@ -28,6 +31,6 @@ Class abilities built on the Player Abilities framework.
 [[dependencies.${mod_id}]]
     modId="player_abilities"
     type="required"
-    versionRange="[1.2.0,)"
+    versionRange="[1.4.0,)"
     ordering="AFTER"
     side="BOTH"
