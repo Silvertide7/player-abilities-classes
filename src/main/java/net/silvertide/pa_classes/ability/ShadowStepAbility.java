@@ -8,28 +8,27 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.silvertide.pa_classes.PAClasses;
 import net.silvertide.pa_classes.registry.ClassAbilities;
 import net.silvertide.player_abilities.api.AbilityAPI;
 import net.silvertide.player_abilities.api.AbilityResourceAmount;
 import net.silvertide.player_abilities.api.AbilityResourceCost;
 import net.silvertide.player_abilities.api.AbilityUseType;
 import net.silvertide.player_abilities.api.ActiveAbility;
+import net.silvertide.player_abilities.api.selection.SelectionAPI;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class ShadowStepAbility extends ActiveAbility {
     private static final int NO_COOLDOWN = 0;
     private static final int CHARGE_TICKS = 20;
     private static final AbilityResourceAmount CONCEALMENT_NEEDED_AND_SPENT = AbilityResourceAmount.flat(70);
-    private static final int LANDING_MARK_PARTICLES_PER_TICK = 2;
-    private static final double LANDING_MARK_RADIUS_BLOCKS = 0.3;
-    private static final double LANDING_MARK_HEIGHT_ABOVE_FLOOR_BLOCKS = 0.1;
+    private static final ResourceLocation LANDING_SELECTION_KEY = PAClasses.id("shadow_step_landing");
+    private static final float LANDING_MARK_RADIUS_BLOCKS = 0.4f;
+    private static final int LANDING_MARK_COLOR_RGB = 0x7B3FE4;
     private static final int DARKEST_LIGHT_TOO_BRIGHT_TO_LAND_IN = 8;
-    private static final int FURTHEST_DROP_TO_FOOTING_BLOCKS = 4;
 
     @Override
     public ResourceLocation getCategory() {
@@ -64,31 +63,48 @@ public final class ShadowStepAbility extends ActiveAbility {
 
     @Override
     public boolean canUse(ServerPlayer player, int level) {
-        ServerLevel serverLevel = player.serverLevel();
-        Vec3 eyePosition = player.getEyePosition();
-        Vec3 reachEnd = eyePosition.add(player.getViewVector(1.0f).scale(byLevel(level, 20, 40)));
-        BlockHitResult hit = serverLevel.clip(new ClipContext(eyePosition, reachEnd,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK) {
+        Optional<Vec3> heldDestination = SelectionAPI.getSelectedGround(player, LANDING_SELECTION_KEY);
+        if (heldDestination.isPresent()) {
+            return canLandAt(player, heldDestination.get());
+        }
+        Optional<Vec3> aimedDestination = SelectionAPI.findGround(player, byLevel(level, 20, 40));
+        if (aimedDestination.isEmpty()) {
             AbilityAPI.setUseData(player, "message.pa_classes.shadow_step_no_target");
             return false;
         }
-        BlockPos landing = hit.getBlockPos().relative(hit.getDirection());
-        for (int dropped = 0; dropped < FURTHEST_DROP_TO_FOOTING_BLOCKS && hasNoFooting(serverLevel, landing); dropped++) {
-            landing = landing.below();
+        Vec3 aimedSpot = aimedDestination.get();
+        Vec3 middleOfAimedBlock = new Vec3(Math.floor(aimedSpot.x) + 0.5, aimedSpot.y, Math.floor(aimedSpot.z) + 0.5);
+        Optional<Vec3> landing = Stream.of(aimedSpot, middleOfAimedBlock)
+                .filter(spot -> canLandAt(player, spot))
+                .findFirst();
+        landing.ifPresent(spot -> AbilityAPI.setUseData(player, spot));
+        return landing.isPresent();
+    }
+
+    private static boolean isDarkEnough(ServerLevel serverLevel, Vec3 destination) {
+        return serverLevel.getMaxLocalRawBrightness(BlockPos.containing(destination)) < DARKEST_LIGHT_TOO_BRIGHT_TO_LAND_IN;
+    }
+
+    @Override
+    public void onUseStart(ServerPlayer player, int level) {
+        if (AbilityAPI.getUseData(player) instanceof Vec3 destination) {
+            SelectionAPI.selectGround(player, LANDING_SELECTION_KEY, destination,
+                    LANDING_MARK_RADIUS_BLOCKS, LANDING_MARK_COLOR_RGB, SelectionAPI.INFINITE_DURATION);
         }
-        Vec3 destination = Vec3.atBottomCenterOf(landing);
-        if (hasNoFooting(serverLevel, landing)
-                || !serverLevel.getWorldBorder().isWithinBounds(landing)
+    }
+
+    private static boolean canLandAt(ServerPlayer player, Vec3 destination) {
+        ServerLevel serverLevel = player.serverLevel();
+        BlockPos landing = BlockPos.containing(destination);
+        if (!serverLevel.getWorldBorder().isWithinBounds(landing)
                 || !serverLevel.noCollision(player, player.getBoundingBox().move(destination.subtract(player.position())))) {
             AbilityAPI.setUseData(player, "message.pa_classes.shadow_step_no_room");
             return false;
         }
-        if (serverLevel.getMaxLocalRawBrightness(landing) >= DARKEST_LIGHT_TOO_BRIGHT_TO_LAND_IN) {
+        if (!isDarkEnough(serverLevel, destination)) {
             AbilityAPI.setUseData(player, "message.pa_classes.shadow_step_too_bright");
             return false;
         }
-        AbilityAPI.setUseData(player, destination);
         return true;
     }
 
@@ -100,19 +116,20 @@ public final class ShadowStepAbility extends ActiveAbility {
     }
 
     @Override
-    public void onUseTick(ServerPlayer player, int level, int elapsedTicks, int totalTicks) {
-        if (AbilityAPI.getUseData(player) instanceof Vec3 destination) {
-            player.serverLevel().sendParticles(player, ParticleTypes.SOUL_FIRE_FLAME, true,
-                    destination.x, destination.y + LANDING_MARK_HEIGHT_ABOVE_FLOOR_BLOCKS, destination.z,
-                    LANDING_MARK_PARTICLES_PER_TICK, LANDING_MARK_RADIUS_BLOCKS, 0.0, LANDING_MARK_RADIUS_BLOCKS, 0.0);
+    public void onUseComplete(ServerPlayer player, int level, boolean cancelled) {
+        if (cancelled) {
+            SelectionAPI.clear(player, LANDING_SELECTION_KEY);
         }
     }
 
     @Override
     public void onUseReleased(ServerPlayer player, int level) {
-        if (!(AbilityAPI.getUseData(player) instanceof Vec3 destination)) {
+        Optional<Vec3> heldDestination = SelectionAPI.getSelectedGround(player, LANDING_SELECTION_KEY);
+        SelectionAPI.clear(player, LANDING_SELECTION_KEY);
+        if (heldDestination.isEmpty()) {
             return;
         }
+        Vec3 destination = heldDestination.get();
         ServerLevel serverLevel = player.serverLevel();
         Vec3 origin = player.position();
         player.teleportTo(serverLevel, destination.x, destination.y, destination.z, player.getYRot(), player.getXRot());
@@ -122,9 +139,5 @@ public final class ShadowStepAbility extends ActiveAbility {
                 destination.x, destination.y + 1, destination.z, 16, 0.3, 0.5, 0.3, 0.0);
         serverLevel.playSound(null, destination.x, destination.y, destination.z,
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.3f, 0.6f);
-    }
-
-    private static boolean hasNoFooting(ServerLevel serverLevel, BlockPos landing) {
-        return serverLevel.getBlockState(landing.below()).getCollisionShape(serverLevel, landing.below()).isEmpty();
     }
 }
