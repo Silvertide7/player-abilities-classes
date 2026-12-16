@@ -32,6 +32,6 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="player_abilities"
     type="required"
-    versionRange="[1.10.0,)"
+    versionRange="[1.11.0,)"
     ordering="AFTER"
     side="BOTH"

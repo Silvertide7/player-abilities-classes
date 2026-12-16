@@ -28,6 +28,7 @@ public final class ShadowStepAbility extends ActiveAbility {
     private static final ResourceLocation LANDING_SELECTION_KEY = PAClasses.id("shadow_step_landing");
     private static final float LANDING_MARK_RADIUS_BLOCKS = 0.4f;
     private static final int LANDING_MARK_COLOR_RGB = 0x7B3FE4;
+    private static final float LANDING_MARK_OPACITY = 0.4f;
     private static final int DARKEST_LIGHT_TOO_BRIGHT_TO_LAND_IN = 8;
 
     @Override
@@ -89,7 +90,7 @@ public final class ShadowStepAbility extends ActiveAbility {
     public void onUseStart(ServerPlayer player, int level) {
         if (AbilityAPI.getUseData(player) instanceof Vec3 destination) {
             SelectionAPI.selectGround(player, LANDING_SELECTION_KEY, destination,
-                    LANDING_MARK_RADIUS_BLOCKS, LANDING_MARK_COLOR_RGB, SelectionAPI.INFINITE_DURATION);
+                    LANDING_MARK_RADIUS_BLOCKS, LANDING_MARK_COLOR_RGB, LANDING_MARK_OPACITY, SelectionAPI.INFINITE_DURATION);
         }
     }
 
